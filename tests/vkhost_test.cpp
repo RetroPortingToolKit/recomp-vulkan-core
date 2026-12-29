@@ -145,6 +145,7 @@ void present([[maybe_unused]] int index) {
         const std::string path = "present-" + std::to_string(index) + (validate ? "-validation.png" : ".png");
         std::remove(path.c_str());
         p.capture(path, 21);
+        CHECK(p.captured() == 0);
         bool changed = false;
         for (uint32_t n = 0; n < 40; ++n) {
             Image& to = p.next(n < 20 ? 64 : 80, 48);
@@ -161,6 +162,7 @@ void present([[maybe_unused]] int index) {
         if (!p.failure().empty()) std::fprintf(stderr, "%s\n", p.failure().c_str());
         CHECK(p.failure().empty() && p.shown() + p.replaced() == 40 && p.shown() > 0);
         std::printf("device %d: %llu shown, %llu replaced\n", index, (unsigned long long)p.shown(), (unsigned long long)p.replaced());
+        CHECK(p.captured() >= 21 && p.captured() <= 40);
         std::ifstream image(path, std::ios::binary);
         const std::string data((std::istreambuf_iterator<char>(image)), {});
         CHECK(data.size() > 24 && data.substr(0, 8) == "\x89PNG\r\n\x1a\n" && data[19] == 80 && data[23] == 48);

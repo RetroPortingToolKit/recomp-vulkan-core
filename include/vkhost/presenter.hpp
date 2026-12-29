@@ -23,6 +23,9 @@ public:
     // Write one unscaled displayed picture on the presenter thread. Count
     // submitted pictures from 1, including those replaced before display.
     void capture(std::string path, uint64_t first);
+    // Submission number actually saved, after successful presentation and
+    // completion of the PNG write. A replaced picture may move it past first.
+    uint64_t captured() const { return captured_; }
     void redraw();                                    // the window changed
     uint64_t shown() const { return shown_; }
     uint64_t replaced() const { return replaced_; }
@@ -45,7 +48,7 @@ private:
     int filling_ = -1, waiting_ = -1, last_ = -1;
     bool ending_ = false, redraw_ = false;
     std::string failure_;
-    std::atomic<uint64_t> shown_{0}, replaced_{0};
+    std::atomic<uint64_t> shown_{0}, replaced_{0}, captured_{0};
     // The thread's own.
     VkSwapchainKHR chain_{}; VkExtent2D extent_{}; std::vector<VkImage> images_; std::vector<VkSemaphore> drawn_;
     VkSemaphore acquired_{}; VkFence fence_{}; VkCommandPool pool_{}; VkCommandBuffer commands_{};

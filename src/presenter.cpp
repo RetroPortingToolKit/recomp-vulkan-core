@@ -192,9 +192,10 @@ void Presenter::draw(Picture& p) {
     const VkResult r = device_.present(device_.present_queue, present);
     check(vk.vkWaitForFences(device_.handle, 1, &fence_, VK_TRUE, UINT64_MAX), "vkWaitForFences");
     if (!capture.empty()) {
-        if (r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR)
+        if (r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR) {
             write_png(capture, readback_.data, w, h, size_t(w) * 4);
-        else if (r == VK_ERROR_OUT_OF_DATE_KHR) {
+            captured_ = p.number;
+        } else if (r == VK_ERROR_OUT_OF_DATE_KHR) {
             std::lock_guard l(lock_);
             if (!capture_path_.empty()) throw Error("overlapping picture capture during resize");
             capture.swap(capture_path_);
