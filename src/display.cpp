@@ -1,33 +1,26 @@
 // SPDX-License-Identifier: MIT
 #include "vkhost/device.hpp"
-#include <algorithm>
+#include "vkhost/surface.h"
 namespace vkhost {
 bool make_fifo(const Calls& vk, VkPhysicalDevice physical, VkDevice device, VkSurfaceKHR surface,
                VkExtent2D size, uint32_t minimum, VkSwapchainKHR& chain, VkExtent2D& extent, std::vector<VkImage>& images) {
     if (chain) throw Error("release the old swapchain before resizing");
     VkSurfaceCapabilitiesKHR caps{};
     check(vk.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical, surface, &caps), "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
-    extent = caps.currentExtent;
-    if (extent.width == UINT32_MAX) extent = {std::clamp(uint32_t(size.width), caps.minImageExtent.width, caps.maxImageExtent.width), std::clamp(uint32_t(size.height), caps.minImageExtent.height, caps.maxImageExtent.height)};
-    if (!extent.width || !extent.height) return false;          // minimised
-    uint32_t n = 0;
-    check(vk.vkGetPhysicalDeviceSurfaceFormatsKHR(physical, surface, &n, nullptr), "vkGetPhysicalDeviceSurfaceFormatsKHR");
-    std::vector<VkSurfaceFormatKHR> formats(n);
-    check(vk.vkGetPhysicalDeviceSurfaceFormatsKHR(physical, surface, &n, formats.data()), "vkGetPhysicalDeviceSurfaceFormatsKHR");
-    const auto format = std::find_if(formats.begin(), formats.end(), [&](const auto& f) {
-        VkFormatProperties properties{};
-        vk.vkGetPhysicalDeviceFormatProperties(physical, f.format, &properties);
-        return (f.format == VK_FORMAT_B8G8R8A8_UNORM || f.format == VK_FORMAT_R8G8B8A8_UNORM) && f.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR && (properties.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_DST_BIT);
-    });
-    if (format == formats.end() || !(caps.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_DST_BIT) || !(caps.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR))
+    VkSwapchainCreateInfoKHR info{};
+    info.surface = surface;
+    info.imageExtent = size;
+    info.minImageCount = minimum;
+    info.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+    const auto result = vkhost_plan_blit_swapchain(physical, &caps, vk.vkGetPhysicalDeviceSurfaceFormatsKHR,
+                                                  vk.vkGetPhysicalDeviceFormatProperties, VKHOST_SDR8, &info);
+    extent = info.imageExtent;
+    if (result == VK_NOT_READY) return false;
+    if (result == VK_ERROR_FORMAT_NOT_SUPPORTED)
         throw Unsupported("the window has no opaque 8-bit surface that can be copied to");
-    VkSwapchainCreateInfoKHR info{}; info.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
-    info.surface = surface; info.minImageCount = std::max(minimum, caps.minImageCount);
-    if (caps.maxImageCount) info.minImageCount = std::min(info.minImageCount, caps.maxImageCount);
-    info.imageFormat = format->format; info.imageColorSpace = format->colorSpace; info.imageExtent = extent; info.imageArrayLayers = 1;
-    info.imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT; info.preTransform = caps.currentTransform; info.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
-    info.presentMode = VK_PRESENT_MODE_FIFO_KHR; info.clipped = VK_TRUE;
+    check(result, "vkGetPhysicalDeviceSurfaceFormatsKHR");
     check(vk.vkCreateSwapchainKHR(device, &info, nullptr, &chain), "vkCreateSwapchainKHR");
+    uint32_t n = 0;
     check(vk.vkGetSwapchainImagesKHR(device, chain, &n, nullptr), "vkGetSwapchainImagesKHR");
     images.resize(n);
     check(vk.vkGetSwapchainImagesKHR(device, chain, &n, images.data()), "vkGetSwapchainImagesKHR");

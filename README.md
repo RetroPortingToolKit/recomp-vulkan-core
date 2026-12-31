@@ -27,6 +27,25 @@ SDK or `VKHOST_VULKAN_HEADERS`. The SDL2 window adapter is a separate
   Set `VKHOST_PRESENTER=OFF` for this path alone. It needs neither SDL2 nor
   the presentation library.
 
+## Sharing surface setup with a C renderer
+
+Include `vkhost/surface.h` from the pinned include directory. The header works
+with an existing Vulkan loader and requires no C++ runtime. Both C++ presenters
+use this same code through `make_fifo`.
+
+Query the surface capabilities and pass them to `vkhost_plan_blit_swapchain`
+with the two format queries. Initialize the create info to zero and supply the
+surface, drawable size, desired image count, present mode and any additional
+image usage. The helper adds transfer destination usage, checks support for
+opaque presentation and blits, and selects the extent, image count and format.
+Use `VKHOST_SDR8` for the first compatible nonlinear sRGB BGRA8 or RGBA8 UNORM
+format. `VKHOST_PREFER_BGRA8` allows another supported format when the preferred
+BGRA8 format is unavailable.
+
+Create the swapchain only on `VK_SUCCESS`. Retry a zero-sized window
+(`VK_NOT_READY`) when the drawable returns. The renderer owns the swapchain,
+image enumeration, synchronization, pacing and teardown.
+
 ## Standalone checks
 
 Install the Vulkan SDK with validation layers, a graphics driver and SDL2.
