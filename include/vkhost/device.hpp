@@ -51,7 +51,7 @@ void check(VkResult result, const char* call);
 #define VKHOST_RENDER_PASS_CALLS(X) \
     X(vkUnmapMemory) X(vkGetBufferDeviceAddress) X(vkCreateRenderPass) X(vkDestroyRenderPass) X(vkCreateFramebuffer) X(vkDestroyFramebuffer) \
     X(vkGetPipelineCacheData) X(vkCreateComputePipelines) X(vkCmdDispatch) X(vkCmdPipelineBarrier) X(vkCmdFillBuffer) X(vkCmdCopyBuffer) \
-    X(vkCmdBeginRenderPass) X(vkCmdEndRenderPass) X(vkQueueSubmit) X(vkCmdResolveImage)
+    X(vkCmdBeginRenderPass) X(vkCmdEndRenderPass) X(vkQueueSubmit) X(vkCmdResolveImage) X(vkCmdResetQueryPool)
 struct Calls {
 #define X(name) PFN_##name name = nullptr;
     VKHOST_INSTANCE_CALLS(X) VKHOST_DYNAMIC_CALLS(X) VKHOST_DEVICE_CALLS(X) VKHOST_RENDER_PASS_CALLS(X) VKHOST_WINDOW_INSTANCE_CALLS(X) VKHOST_WINDOW_DEVICE_CALLS(X)
